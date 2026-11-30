@@ -1,6 +1,8 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import Button from "@/components/ui/button/Button";
 import BlogWebsiteCounts from "./BlogWebsiteCounts";
 import { BlogCountsSkeleton, BlogTableSkeleton } from "./BlogPostsSkeleton";
@@ -12,16 +14,50 @@ export default function BlogPostsPage({
   canUpdate,
   apiEndpoint = "/blog-editor/api",
   basePath = "/blog-editor",
+  singleWebsiteOnly = basePath === "/blog-editor-v1.1",
 }: {
   isAdmin: boolean;
   canUpdate: boolean;
   apiEndpoint?: string;
   basePath?: string;
+  singleWebsiteOnly?: boolean;
 }) {
   const t = useTranslations("blog");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const appParam = singleWebsiteOnly ? (searchParams.get("app") ?? "") : "";
   const { apps, groups, filters, filter, loading, error, paginate, refresh } =
-    useBlogPosts(apiEndpoint);
+    useBlogPosts(apiEndpoint, {
+      singleWebsiteOnly,
+      initialWebsite: appParam,
+    });
   const [search, setSearch] = useState("");
+  const prevAppParamRef = useRef(appParam);
+
+  useEffect(() => {
+    if (!singleWebsiteOnly) return;
+    if (prevAppParamRef.current === appParam) return;
+    prevAppParamRef.current = appParam;
+    if (appParam !== filters.website) {
+      filter({ ...filters, website: appParam });
+    }
+  }, [appParam, filter, filters, singleWebsiteOnly]);
+
+  function handleWebsiteChange(website: string) {
+    if (singleWebsiteOnly) {
+      prevAppParamRef.current = website;
+      const nextParams = new URLSearchParams(searchParams.toString());
+      if (website) {
+        nextParams.set("app", website);
+      } else {
+        nextParams.delete("app");
+      }
+      const query = nextParams.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname);
+    }
+    filter({ ...filters, website });
+  }
   const control =
     "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
   return (
@@ -40,11 +76,11 @@ export default function BlogPostsPage({
           <select
             className={control}
             value={filters.website}
-            onChange={(event) =>
-              filter({ ...filters, website: event.target.value })
-            }
+            onChange={(event) => handleWebsiteChange(event.target.value)}
           >
-            <option value="">{t("allWebsites")}</option>
+            <option value="">
+              {t(singleWebsiteOnly ? "selectWebsite" : "allWebsites")}
+            </option>
             {apps.map((app) => (
               <option key={app.key} value={app.key}>
                 {app.label}
@@ -129,16 +165,22 @@ export default function BlogPostsPage({
                   </button>
                 </p>
               ))}
-            <BlogPostsTable
-              groups={groups.filter(
-                (group) =>
-                  !filters.website || group.app.key === filters.website,
-              )}
-              isAdmin={isAdmin}
-              canUpdate={canUpdate}
-              basePath={basePath}
-              onPageChange={paginate}
-            />
+            {singleWebsiteOnly && !filters.website && apps.length > 0 && !error ? (
+              <p className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
+                {t("selectWebsitePrompt")}
+              </p>
+            ) : (
+              <BlogPostsTable
+                groups={groups.filter(
+                  (group) =>
+                    !filters.website || group.app.key === filters.website,
+                )}
+                isAdmin={isAdmin}
+                canUpdate={canUpdate}
+                basePath={basePath}
+                onPageChange={paginate}
+              />
+            )}
           </>
         )}
       </div>

@@ -24,12 +24,17 @@ export type BlogPostFilters = {
   search: string;
 };
 
-export default function useBlogPosts(apiEndpoint = "/blog-editor/api") {
+export default function useBlogPosts(
+  apiEndpoint = "/blog-editor/api",
+  options?: { singleWebsiteOnly?: boolean; initialWebsite?: string },
+) {
+  const singleWebsiteOnly = Boolean(options?.singleWebsiteOnly);
+  const initialWebsite = options?.initialWebsite ?? "";
   const t = useTranslations("blog");
   const [apps, setApps] = useState<BlogApp[]>([]);
   const [groups, setGroups] = useState<BlogPostGroup[]>([]);
   const [filters, setFilters] = useState<BlogPostFilters>({
-    website: "",
+    website: initialWebsite,
     status: "",
     search: "",
   });
@@ -47,8 +52,19 @@ export default function useBlogPosts(apiEndpoint = "/blog-editor/api") {
         if (!active) return;
         const available = catalog.apps.filter((app) => app.configured);
         setApps(available);
+        if (singleWebsiteOnly && !filters.website) {
+          setGroups([]);
+          return;
+        }
+        const targetApps = singleWebsiteOnly
+          ? available.filter((app) => app.key === filters.website)
+          : available;
+        if (!targetApps.length) {
+          setGroups([]);
+          return;
+        }
         const rows = await Promise.all(
-          available.map(async (app): Promise<BlogPostGroup> => {
+          targetApps.map(async (app): Promise<BlogPostGroup> => {
             const page = pages[app.key] ?? 1;
             try {
               const data = await blogRequest(
@@ -93,7 +109,7 @@ export default function useBlogPosts(apiEndpoint = "/blog-editor/api") {
     return () => {
       active = false;
     };
-  }, [apiEndpoint, filters, pages, revision, t]);
+  }, [apiEndpoint, filters, pages, revision, singleWebsiteOnly, t]);
   return {
     apps,
     groups,

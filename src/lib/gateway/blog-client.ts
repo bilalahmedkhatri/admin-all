@@ -24,6 +24,7 @@ export const postSchema = z.object({
   cover_asset_id: z.number().nullable(),
   author_name: z.string(),
   author_designation: z.string().nullable(),
+  creator_id: z.number().int().positive().nullable().optional(),
   content_json: z.record(z.unknown()).nullable().optional(),
   metadata_json: z.record(z.unknown()),
   blog_details_json: z.record(z.unknown()).nullable().optional(),
@@ -131,6 +132,21 @@ export const assetListSchema = z.object({
   total: z.number().int().nonnegative(),
   page: z.number().int().positive(),
   page_size: z.number().int().positive(),
+});
+
+// --- Creator list (admin dropdown) ---
+export const creatorSchema = z.object({
+  id: z.number().int().positive(),
+  slug: z.string(),
+  name: z.string(),
+  role: z.string(),
+  department: z.string().nullable(),
+  avatar: z.string().nullable(),
+});
+export type Creator = z.infer<typeof creatorSchema>;
+
+export const creatorListSchema = z.object({
+  creators: z.array(creatorSchema),
 });
 
 export const authorProfileSchema = z.object({

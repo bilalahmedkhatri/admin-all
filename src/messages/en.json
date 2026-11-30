@@ -20,6 +20,8 @@
     "actions": "Actions",
     "actionsFor": "Actions for {title}",
     "allWebsites": "All websites",
+    "selectWebsite": "Select a website",
+    "selectWebsitePrompt": "Select a website from the sidebar or dropdown above to load its posts.",
     "allStatuses": "All statuses",
     "draft": "Draft",
     "published": "Published",
@@ -193,7 +195,8 @@
     },
     "blogChildren": {
       "new": "New blog",
-      "posts": "Blogs"
+      "posts": "Blogs",
+      "loadingWebsites": "Loading websites..."
     },
     "promptsChildren": {
       "list": "All Prompts",

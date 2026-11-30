@@ -42,7 +42,9 @@ import {
   categoryListSchema,
   assetSchema,
   authorProfileSchema,
+  creatorListSchema,
   type AuthorProfile,
+  type Creator,
   blogRequest,
   type BlogPost,
   type BlogCategory,
@@ -57,6 +59,7 @@ const fieldClass =
   "mt-1 block w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
 export default function DatabaseBlogEditor({
   initialProfile,
+  isAdmin = false,
   onUnsavedChange = noop,
   onBusyChange = noop,
   canCreate,
@@ -67,6 +70,7 @@ export default function DatabaseBlogEditor({
   basePath = "/blog-editor",
 }: {
   initialProfile: { name: string; email: string };
+  isAdmin?: boolean;
   onUnsavedChange?: (dirty: boolean) => void;
   onBusyChange?: (busy: boolean) => void;
   canCreate: boolean;
@@ -143,6 +147,15 @@ export default function DatabaseBlogEditor({
     complete: false,
     missing_fields: ["name", "avatar_url", "designation", "description"],
   });
+  const [creators, setCreators] = useState<Creator[]>([]);
+  const [creatorsLoadedKey, setCreatorsLoadedKey] = useState<string | null>(
+    null,
+  );
+  const creatorsLoading =
+    isAdmin && Boolean(appKey) && creatorsLoadedKey !== appKey;
+  const [selectedCreatorId, setSelectedCreatorId] = useState<number | null>(
+    initialPost?.post.creator_id ?? null,
+  );
   const [coverDetails, setCoverDetails] = useState<CoverImageDetails | null>(
     initialPost
       ? savedCoverDetails(
@@ -291,6 +304,23 @@ export default function DatabaseBlogEditor({
       active = false;
     };
   }, [apiEndpoint, initialProfile.email]);
+  useEffect(() => {
+    if (!isAdmin || !appKey) return;
+    let active = true;
+    request(appKey, "creators", creatorListSchema)
+      .then((res) => {
+        if (active) setCreators(res.creators);
+      })
+      .catch(() => {
+        if (active) setCreators([]);
+      })
+      .finally(() => {
+        if (active) setCreatorsLoadedKey(appKey);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, appKey, request]);
   function updateProfile(author: AuthorProfile) {
     const entry = profileRequest.current;
     if (entry?.email === initialProfile.email) entry.loaded = true;
@@ -326,6 +356,7 @@ export default function DatabaseBlogEditor({
         setCategoryChanged(true);
         setCover(null);
         setCoverDetails(null);
+        setSelectedCreatorId(null);
       }
       setAppKey(key);
       return cats.items;
@@ -364,6 +395,7 @@ export default function DatabaseBlogEditor({
     setExcerpt(saved.excerpt);
     setLocale(saved.locale);
     setCover(saved.cover_asset_id);
+    setSelectedCreatorId(saved.creator_id ?? null);
     const details = blogDetailsSchema.safeParse(saved.blog_details_json).success
       ? blogDetailsSchema.parse(saved.blog_details_json)
       : null;
@@ -416,6 +448,8 @@ export default function DatabaseBlogEditor({
     setSecondaryKeywords("");
     setCover(null);
     setCoverDetails(null);
+    setSelectedCreatorId(null);
+    setCreators([]);
     setLocale("en");
     setNotice("");
     setError("");
@@ -434,7 +468,7 @@ export default function DatabaseBlogEditor({
       await chooseTarget(status);
       return;
     }
-    if (status === "published" && !profile.complete) {
+    if (status === "published" && !profile.complete && !(isAdmin && selectedCreatorId !== null)) {
       setError(
         "Complete your name, avatar, designation and description before publishing.",
       );
@@ -524,6 +558,9 @@ export default function DatabaseBlogEditor({
             ? { category_name: category.trim() }
             : { category_id: null }),
       ...(post ? { version: post.version } : {}),
+      ...(isAdmin && selectedCreatorId !== null
+        ? { creator_id: selectedCreatorId }
+        : {}),
     };
     try {
       const data = await request(
@@ -939,6 +976,14 @@ export default function DatabaseBlogEditor({
             profile={profile}
             onChange={updateProfile}
             apiEndpoint={apiEndpoint}
+            isAdmin={isAdmin}
+            creators={creators}
+            creatorsLoading={creatorsLoading}
+            selectedCreatorId={selectedCreatorId}
+            onCreatorChange={(id) => {
+              setSelectedCreatorId(id);
+              markDirty();
+            }}
           />
         </aside>
       </div>

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   overviewSections,
   canViewOverviewSection,
@@ -21,6 +21,8 @@ import {
   DocsIcon,
 } from "@/icons";
 import { useTranslations } from "next-intl";
+import { blogCatalogSchema, type BlogApp } from "@/lib/gateway/blog";
+import { blogRequest } from "@/lib/gateway/blog-client";
 const icons = {
   overview: GridIcon,
   endpoints: PlugInIcon,
@@ -60,6 +62,21 @@ export default function AppSidebar({
     path: pathname,
     open: pathname.toLowerCase().startsWith("/prompts"),
   });
+  const [blogsV11Open, setBlogsV11Open] = useState(
+    pathname.toLowerCase().startsWith("/blog-editor-v1.1/posts"),
+  );
+  const [v11Apps, setV11Apps] = useState<BlogApp[]>([]);
+  const v11Fetched = useRef(false);
+
+  useEffect(() => {
+    if (!blogsV11Open || v11Fetched.current) return;
+    v11Fetched.current = true;
+    blogRequest("", "apps", blogCatalogSchema, undefined, {}, "/blog-editor-v1.1/api")
+      .then((catalog) => {
+        setV11Apps(catalog.apps.filter((a) => a.configured));
+      })
+      .catch(() => {/* sidebar is non-critical — silently ignore */});
+  }, [blogsV11Open]);
   const t = useTranslations("sidebar");
   const copy = useTranslations("gateway");
   const expanded = isExpanded || isMobileOpen || isHovered;
@@ -271,6 +288,80 @@ export default function AppSidebar({
                             : section.id.startsWith("posts")
                               ? "posts"
                               : section.id;
+
+                          // "Blogs (V1.1)" — renders as an expandable website dropdown
+                          if (section.id === "posts-v1.1") {
+                            const v11PostsActive =
+                              pathname === "/blog-editor-v1.1" ||
+                              pathname.startsWith("/blog-editor-v1.1/posts") ||
+                              pathname.startsWith("/blog-editor-v1.1/edit/");
+                            return (
+                              <li key="posts-v1.1">
+                                <button
+                                  type="button"
+                                  aria-expanded={blogsV11Open}
+                                  aria-controls="blog-v11-websites-submenu"
+                                  onClick={() => setBlogsV11Open((o) => !o)}
+                                  className={
+                                    "menu-item text-sm w-full " +
+                                    (v11PostsActive
+                                      ? "menu-item-active"
+                                      : "menu-item-inactive")
+                                  }
+                                >
+                                  <span className="menu-item-text">
+                                    {t("blogChildren.posts")} (V1.1)
+                                  </span>
+                                  <ChevronDownIcon
+                                    className={
+                                      "ms-auto size-3.5 shrink-0 transition-transform " +
+                                      (blogsV11Open ? "rotate-180" : "")
+                                    }
+                                  />
+                                </button>
+                                {blogsV11Open && (
+                                  <ul
+                                    id="blog-v11-websites-submenu"
+                                    className="ms-3 mt-1 space-y-1 border-s border-gray-200 ps-3 dark:border-gray-800"
+                                  >
+                                    {v11Apps.length === 0 && (
+                                      <li className="py-1 text-xs text-gray-400 dark:text-gray-500">
+                                        {t("blogChildren.loadingWebsites")}
+                                      </li>
+                                    )}
+                                    {v11Apps.map((app) => {
+                                      const appPath = `/blog-editor-v1.1/posts?app=${encodeURIComponent(app.key)}`;
+                                      const appActive =
+                                        pathname.startsWith("/blog-editor-v1.1/posts") &&
+                                        typeof window !== "undefined"
+                                          ? window.location.search.includes(`app=${app.key}`)
+                                          : false;
+                                      return (
+                                        <li key={app.key}>
+                                          <Link
+                                            href={appPath}
+                                            aria-current={appActive ? "page" : undefined}
+                                            onClick={() => {
+                                              if (isMobileOpen) toggleMobileSidebar();
+                                            }}
+                                            className={
+                                              "menu-item text-xs " +
+                                              (appActive
+                                                ? "menu-item-active"
+                                                : "menu-item-inactive")
+                                            }
+                                          >
+                                            {app.label}
+                                          </Link>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
+                              </li>
+                            );
+                          }
+
                           return (
                             <li key={section.id}>
                               <Link

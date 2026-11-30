@@ -230,6 +230,7 @@ import {
   avatarUploadSchema,
   blogRequest,
   type AuthorProfile,
+  type Creator,
 } from "@/lib/gateway/blog-client";
 import { EditorPanel } from "./BlogEditorPanels";
 import { compressImage } from "@/utils/compressImage";
@@ -240,10 +241,20 @@ export default function BlogAuthorCard({
   profile,
   onChange,
   apiEndpoint = "/blog-editor/api",
+  isAdmin = false,
+  creators = [],
+  creatorsLoading = false,
+  selectedCreatorId = null,
+  onCreatorChange,
 }: {
   profile: AuthorProfile;
   onChange: (profile: AuthorProfile) => void;
   apiEndpoint?: string;
+  isAdmin?: boolean;
+  creators?: Creator[];
+  creatorsLoading?: boolean;
+  selectedCreatorId?: number | null;
+  onCreatorChange?: (id: number | null) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -333,9 +344,9 @@ export default function BlogAuthorCard({
         description: draft.description,
         ...(draft.avatar_upload_token
           ? {
-              avatar_url: draft.avatar_url,
-              avatar_upload_token: draft.avatar_upload_token,
-            }
+            avatar_url: draft.avatar_url,
+            avatar_upload_token: draft.avatar_upload_token,
+          }
           : {}),
       };
       const endpoint =
@@ -356,14 +367,72 @@ export default function BlogAuthorCard({
     }
   }
 
+  const displayedCreator =
+    isAdmin && selectedCreatorId != null
+      ? creators.find((c) => c.id === selectedCreatorId) ?? null
+      : null;
+
+  const displayName = displayedCreator?.name ?? profile.name;
+  const displayRole = displayedCreator?.role ?? profile.designation;
+  const displayAvatar = displayedCreator?.avatar ?? profile.avatar_url;
+  const displayDepartment = displayedCreator?.department ?? null;
+
+  if (isAdmin && creatorsLoading) {
+    return (
+      <EditorPanel title="Author">
+        <div
+          role="status"
+          aria-label="Loading author"
+          className="animate-pulse space-y-3"
+        >
+          <div className="h-3 w-24 rounded bg-gray-200 dark:bg-gray-700" />
+          <div className="h-9 w-full rounded-lg bg-gray-200 dark:bg-gray-700" />
+          <div className="flex items-center gap-3">
+            <div className="h-14 w-14 rounded-full bg-gray-200 dark:bg-gray-700" />
+            <div className="space-y-2">
+              <div className="h-4 w-40 rounded bg-gray-200 dark:bg-gray-700" />
+              <div className="h-3 w-52 rounded bg-gray-200 dark:bg-gray-700" />
+            </div>
+          </div>
+        </div>
+      </EditorPanel>
+    );
+  }
+
   return (
     <EditorPanel title="Author">
+      {isAdmin && creators.length > 0 && (
+        <div className="mb-3">
+          <label
+            htmlFor="blog-author-creator-select"
+            className="mb-1 block text-xs font-medium text-gray-500 dark:text-gray-400"
+          >
+            Author (Creator)
+          </label>
+          <select
+            id="blog-author-creator-select"
+            value={selectedCreatorId ?? ""}
+            onChange={(e) =>
+              onCreatorChange?.(e.target.value ? Number(e.target.value) : null)
+            }
+            className="w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+          >
+            <option value="">-- My profile (default) --</option>
+            {creators.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name} · {c.role}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <div className="flex items-center gap-3">
-        {profile.avatar_url ? (
+        {displayAvatar ? (
           <Image
             unoptimized
-            src={profile.avatar_url}
-            alt={profile.name || "Author avatar"}
+            src={displayAvatar}
+            alt={displayName || "Author avatar"}
             width={56}
             height={56}
             className="h-14 w-14 rounded-full object-cover"
@@ -373,24 +442,35 @@ export default function BlogAuthorCard({
             <FaUser aria-hidden="true" />
           </span>
         )}
-        <div>
-          <p className="font-medium text-gray-800 dark:text-white">
-            {profile.name || "Your name"}
+        <div className="min-w-0">
+          <p className="truncate font-medium text-gray-800 dark:text-white">
+            {displayName || "Your name"}
           </p>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            {profile.designation || "Designation missing"}
+          <p className="truncate text-sm text-gray-500 dark:text-gray-400">
+            {displayRole || "Designation missing"}
           </p>
+          {displayDepartment && (
+            <p className="truncate text-xs text-gray-400 dark:text-gray-500">
+              {displayDepartment}
+            </p>
+          )}
         </div>
       </div>
 
-      <div>
-        <p className="text-xs text-gray-500 dark:text-gray-400">Description</p>
-        <p className="mt-1 text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">
-          {profile.description || "Add a short author description."}
+      {displayedCreator ? (
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Author details will be synced from the selected creator profile on save.
         </p>
-      </div>
+      ) : (
+        <div>
+          <p className="text-xs text-gray-500 dark:text-gray-400">Description</p>
+          <p className="mt-1 text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">
+            {profile.description || "Add a short author description."}
+          </p>
+        </div>
+      )}
 
-      {!profile.complete && (
+      {!displayedCreator && !profile.complete && (
         <p
           role="status"
           className="text-xs text-warning-600 dark:text-warning-400"

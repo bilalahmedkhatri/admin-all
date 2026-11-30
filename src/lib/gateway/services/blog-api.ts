@@ -31,6 +31,7 @@ export async function handleBlog(
         "profile",
         "apps",
         "avatar",
+        "creators",
       ].includes(resource) ||
       (!["profile", "apps", "avatar"].includes(resource) && !key.success)
     )
