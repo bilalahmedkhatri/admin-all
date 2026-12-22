@@ -7,12 +7,14 @@ export default function BlogPageHeader({
   description,
   breadcrumb,
   context,
+  contextHref,
   actions,
 }: {
   title: string;
   description?: string;
   breadcrumb?: { label: string; href: string };
   context?: string;
+  contextHref?: string;
   actions?: ReactNode;
 }) {
   return (
@@ -37,7 +39,12 @@ export default function BlogPageHeader({
             {title}
           </h1>
           {context && (
-            <span className="rounded-full bg-brand-50 px-2 py-1 text-xs text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
+            contextHref ? <Link
+              href={contextHref}
+              className="rounded-full bg-brand-50 px-2 py-1 text-xs text-brand-600 hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:bg-brand-500/15 dark:text-brand-300 dark:hover:bg-brand-500/25"
+            >
+              {context}
+            </Link> : <span className="rounded-full bg-brand-50 px-2 py-1 text-xs text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
               {context}
             </span>
           )}

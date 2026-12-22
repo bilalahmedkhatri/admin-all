@@ -49,4 +49,5 @@ next-env.d.ts
 /output
 /tests/*
 !/tests/blog-creator-profile.test.cjs
+!/tests/blog-seo.test.cjs
 

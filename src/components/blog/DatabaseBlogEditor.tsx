@@ -31,6 +31,7 @@ import {
   type CoverImageDetails,
 } from "./imageAttribution";
 import BlogPageHeader from "./BlogPageHeader";
+import { blogSeoPayload, savedBlogSeo } from "@/lib/gateway/blog-seo";
 import BlogAuthorCard from "./BlogAuthorCard";
 import { Modal } from "@/components/ui/modal";
 import { blogCatalogSchema, type BlogApp } from "@/lib/gateway/blog";
@@ -169,18 +170,11 @@ export default function DatabaseBlogEditor({
   );
   const [categoryChanged, setCategoryChanged] = useState(false);
   const [uncertainCreate, setUncertainCreate] = useState(false);
-  const initialDetails = blogDetailsSchema.safeParse(initialPost?.post.blog_details_json).data;
-  const initialSeo = initialDetails?.seo;
-  const [seoTitle, setSeoTitle] = useState(initialSeo?.seo_title ?? (initialPost?.post.metadata_json?.seo_title as string) ?? "");
-  const [metaDescription, setMetaDescription] = useState(initialSeo?.meta_description ?? (initialPost?.post.metadata_json?.meta_description as string) ?? "");
-  const [primaryKeyword, setPrimaryKeyword] = useState(initialSeo?.primary_keyword ?? (initialPost?.post.metadata_json?.primary_keyword as string) ?? "");
-  const [secondaryKeywords, setSecondaryKeywords] = useState(
-    Array.isArray(initialSeo?.secondary_keywords)
-      ? initialSeo.secondary_keywords.join(", ")
-      : Array.isArray(initialPost?.post.metadata_json?.secondary_keywords)
-        ? (initialPost.post.metadata_json.secondary_keywords as string[]).join(", ")
-        : ""
-  );
+  const initialSeo = savedBlogSeo(initialPost?.post);
+  const [seoTitle, setSeoTitle] = useState(initialSeo.seoTitle);
+  const [metaDescription, setMetaDescription] = useState(initialSeo.metaDescription);
+  const [primaryKeyword, setPrimaryKeyword] = useState(initialSeo.primaryKeyword);
+  const [secondaryKeywords, setSecondaryKeywords] = useState(initialSeo.secondaryKeywords);
   const writable = post
     ? canUpdate && (post.status !== "published" || canPublish)
     : canCreate;
@@ -400,17 +394,11 @@ export default function DatabaseBlogEditor({
       ? blogDetailsSchema.parse(saved.blog_details_json)
       : null;
     const featured = details?.featured_image;
-    const seo = details?.seo;
-    setSeoTitle(seo?.seo_title ?? (saved.metadata_json?.seo_title as string) ?? "");
-    setMetaDescription(seo?.meta_description ?? (saved.metadata_json?.meta_description as string) ?? "");
-    setPrimaryKeyword(seo?.primary_keyword ?? (saved.metadata_json?.primary_keyword as string) ?? "");
-    setSecondaryKeywords(
-      Array.isArray(seo?.secondary_keywords)
-        ? seo.secondary_keywords.join(", ")
-        : Array.isArray(saved.metadata_json?.secondary_keywords)
-          ? (saved.metadata_json.secondary_keywords as string[]).join(", ")
-          : ""
-    );
+    const seo = savedBlogSeo(saved);
+    setSeoTitle(seo.seoTitle);
+    setMetaDescription(seo.metaDescription);
+    setPrimaryKeyword(seo.primaryKeyword);
+    setSecondaryKeywords(seo.secondaryKeywords);
     setCoverDetails(
       featured
         ? { alt_text: featured.alt_text, attribution: featured.attribution }
@@ -518,20 +506,7 @@ export default function DatabaseBlogEditor({
       }
     }
     collect(document.content);
-    const secondaryList = secondaryKeywords
-      .split(",")
-      .map((k) => k.trim())
-      .filter(Boolean)
-      .slice(0, 15);
-    const seoPayload =
-      seoTitle.trim() || metaDescription.trim() || primaryKeyword.trim() || secondaryList.length > 0
-        ? {
-            seo_title: seoTitle.trim() || null,
-            meta_description: metaDescription.trim() || null,
-            primary_keyword: primaryKeyword.trim() || null,
-            secondary_keywords: secondaryList,
-          }
-        : null;
+    const seoPayload = blogSeoPayload({ seoTitle, metaDescription, primaryKeyword, secondaryKeywords }, post);
     const payload = {
       title,
       excerpt,
@@ -653,6 +628,7 @@ export default function DatabaseBlogEditor({
             ? apps.find((app) => app.key === appKey)?.label || appKey
             : undefined
         }
+        contextHref={appKey ? `${basePath}/posts?app=${encodeURIComponent(appKey)}` : undefined}
         actions={
           <>
             <Button
