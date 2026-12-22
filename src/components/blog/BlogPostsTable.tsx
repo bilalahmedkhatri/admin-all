@@ -28,13 +28,20 @@ export default function BlogPostsTable({
 }) {
   const t = useTranslations("blog");
   const locale = useLocale();
-  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "UTC",
+  });
   const rows = groups.flatMap((group) =>
     group.items.map((post) => ({ app: group.app, post })),
   );
   const cell = "px-5 py-4 text-start text-sm";
   return (
     <div className="min-w-0 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <p className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">
+        {t("dateHelp")}
+      </p>
       <div className="overflow-x-auto">
         <Table>
           <caption className="sr-only">{t("blogs")}</caption>
@@ -45,6 +52,8 @@ export default function BlogPostsTable({
                 "website",
                 "status",
                 ...(isAdmin ? ["createdBy"] : []),
+                "createdDate",
+                "updatedDate",
                 "publishedDate",
                 "actions",
               ].map((key) => (
@@ -62,7 +71,7 @@ export default function BlogPostsTable({
             {!rows.length && (
               <TableRow>
                 <td
-                  colSpan={isAdmin ? 6 : 5}
+                  colSpan={isAdmin ? 8 : 7}
                   className="px-5 py-12 text-sm text-gray-500 dark:text-gray-400"
                 >
                   {t("noPosts")}
@@ -70,9 +79,6 @@ export default function BlogPostsTable({
               </TableRow>
             )}
             {rows.map(({ app, post }) => {
-              const published = post.published_at
-                ? new Date(post.published_at)
-                : null;
               return (
                 <TableRow key={`${app.key}:${post.id}`} className="align-top">
                   <TableCell className={`${cell} max-w-sm min-w-52`}>
@@ -108,15 +114,17 @@ export default function BlogPostsTable({
                       {post.author_name || "—"}
                     </TableCell>
                   )}
-                  <TableCell className={`${cell} whitespace-nowrap`}>
-                    {published && !Number.isNaN(published.getTime()) ? (
-                      <time dateTime={post.published_at ?? undefined}>
-                        {date.format(published)}
-                      </time>
-                    ) : (
-                      "—"
-                    )}
-                  </TableCell>
+                  {(["created_at", "updated_at", "published_at"] as const).map((field) => {
+                    const value = post[field];
+                    const timestamp = value ? new Date(value) : null;
+                    return (
+                      <TableCell key={field} className={`${cell} whitespace-nowrap`}>
+                        {timestamp && !Number.isNaN(timestamp.getTime()) ? (
+                          <time dateTime={value ?? undefined}>{date.format(timestamp)}</time>
+                        ) : "—"}
+                      </TableCell>
+                    );
+                  })}
                   <TableCell className={cell}>
                     <BlogPostActions
                       app={app.key}

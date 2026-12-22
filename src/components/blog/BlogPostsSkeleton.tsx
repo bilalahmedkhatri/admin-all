@@ -23,7 +23,7 @@ export function BlogCountsSkeleton() {
 }
 
 export function BlogTableSkeleton({ isAdmin = true }: { isAdmin?: boolean }) {
-  const columns = isAdmin ? 6 : 5;
+  const columns = isAdmin ? 8 : 7;
   return (
     <div
       aria-hidden="true"

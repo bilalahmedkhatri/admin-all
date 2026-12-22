@@ -16,7 +16,7 @@ const Table=require('../src/components/blog/BlogPostsTable.tsx').default;
 const Counts=require('../src/components/blog/BlogWebsiteCounts.tsx').default;
 const Header=require('../src/components/blog/BlogPageHeader.tsx').default;
 const {publishedBlogUrl}=require('../src/lib/gateway/blog-navigation.ts');
-const post={id:9,title:'Saved article',slug:'saved-article',excerpt:'Summary',locale:'en',version:1,status:'published',category_id:null,cover_asset_id:null,author_name:'Original writer',author_designation:null,metadata_json:{canonical_url:'https://example.test/blog/saved-article'},updated_at:'2026-10-27T00:00:00Z',published_at:'2026-10-26T00:00:00Z'};
+const post={id:9,title:'Saved article',slug:'saved-article',excerpt:'Summary',locale:'en',version:1,status:'published',category_id:null,cover_asset_id:null,author_name:'Original writer',author_designation:null,metadata_json:{canonical_url:'https://example.test/blog/saved-article'},created_at:'2026-10-25T11:30:00Z',updated_at:'2026-10-27T16:45:00Z',published_at:'2026-10-26T00:00:00Z'};
 const groups=['azeemlab','ailettergen'].map(key=>({app:{key,label:key==='azeemlab'?'AzeemLab':'AILetterGen',configured:true},items:[post],total:1,page:1,page_size:20,error:''}));
 test('saved blogs table distinguishes website-scoped IDs and shows stored publication dates and creator for administrators',()=>{
  const html=renderToStaticMarkup(React.createElement(Table,{groups,isAdmin:true,canUpdate:true}));
@@ -27,13 +27,34 @@ test('saved blogs table distinguishes website-scoped IDs and shows stored public
  assert.match(html,/datetime="2026-10-26T00:00:00Z"/i);
  assert.match(html,/View published post/);
 });
-test('ordinary members do not receive the creator column; drafts have no publication link or invented date',()=>{
+test('ordinary members see created and updated dates while unpublished drafts have no publication link or invented publication date',()=>{
  const draft={...post,status:'draft',published_at:null};
  const html=renderToStaticMarkup(React.createElement(Table,{groups:[{...groups[0],items:[draft]}],isAdmin:false,canUpdate:false}));
- assert.doesNotMatch(html,/Created by|Original writer|<time|View published post/);
+ assert.doesNotMatch(html,/Created by|Original writer|View published post/);
+ assert.equal((html.match(/<time /g)||[]).length,2);
+ assert.doesNotMatch(html,/datetime="2026-10-26T00:00:00Z"/i);
  assert.match(html,/Open post/);
  assert.equal(publishedBlogUrl({...post,metadata_json:{canonical_url:'javascript:alert(1)'}}),null);
  assert.equal(publishedBlogUrl({...post,metadata_json:{canonical_url:'https://user:password@example.test'}}),null);
+});
+
+test('creation, latest update and first publication are separate UTC timestamps, including former published drafts',()=>{
+ const html=renderToStaticMarkup(React.createElement(Table,{groups:[{...groups[0],items:[{...post,status:'draft'}]}],isAdmin:true,canUpdate:true}));
+ assert.match(html,/Created date/);assert.match(html,/Updated date/);assert.match(html,/Published date/);
+ for(const field of ['created_at','updated_at','published_at'])assert.ok(html.includes('dateTime="'+post[field]+'"'));
+ const formatter=new Intl.DateTimeFormat('en',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
+ assert.ok(html.includes(formatter.format(new Date(post.updated_at))));
+ assert.match(html,/All dates are in UTC/);assert.equal((html.match(/<time /g)||[]).length,3);
+ assert.doesNotMatch(html,/View published post/);
+});
+
+test('missing or malformed dates stay empty and empty table spans match admin and member columns',()=>{
+ const html=renderToStaticMarkup(React.createElement(Table,{groups:[{...groups[0],items:[{...post,created_at:undefined,updated_at:'invalid',published_at:null}]}],isAdmin:false,canUpdate:false}));
+ assert.doesNotMatch(html,/<time|Invalid Date/);
+ for(const [isAdmin,columns] of [[true,8],[false,7]]){
+  const empty=renderToStaticMarkup(React.createElement(Table,{groups:[],isAdmin,canUpdate:false}));
+  assert.match(empty,new RegExp('colSpan="'+columns+'"','i'));
+ }
 });
 test('website summary displays own count in green and unfiltered website total independently of table pagination',()=>{
  const html=renderToStaticMarkup(React.createElement(Counts,{groups:[{...groups[0],total:1,counts:{mine:2,total:10}}]}));
