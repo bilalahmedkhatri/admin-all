@@ -91,3 +91,18 @@ test('avatar proxy streams image bytes to the authenticated self-avatar endpoint
  assert.equal((await handleBlog(await request('resource=avatar'))).status,405);
  assert.equal((await handleBlog(await request('resource=avatar','POST',bytes,{'Content-Type':'image/webp','Content-Length':String(2*1024*1024+1)}))).status,413);
 });
+
+test('creator profiles route reads and admin writes to the exact app and selected ID',async()=>{
+ const body=JSON.stringify({name:'William',role:'Founder',bio:'Biography'});
+ assert.equal((await handleBlog(await request('app=azeemlab&resource=creators&id=7'))).status,200);
+ assert.equal(reads.at(-1),'/api/v1.1/dashboard/blog/apps/azeemlab/creators/7');
+ assert.equal((await handleBlog(await request('app=azeemlab&resource=creators&id=7','PATCH',body,{'Content-Type':'application/json'}))).status,200);
+ assert.equal(writes.at(-1).url,'/api/v1.1/dashboard/blog/apps/azeemlab/creators/7');
+ assert.deepEqual(JSON.parse(writes.at(-1).body),JSON.parse(body));
+ assert.equal((await handleBlog(await request('app=ailettergen&resource=creators','POST',body,{'Content-Type':'application/json'}))).status,200);
+ assert.equal(writes.at(-1).url,'/api/v1.1/dashboard/blog/apps/ailettergen/creators');
+ for(const [query,method] of [['app=azeemlab&resource=creators','PATCH'],['app=azeemlab&resource=creators&id=7','POST'],['app=azeemlab&resource=creators&id=7','DELETE']]) {
+  assert.equal((await handleBlog(await request(query,method,body))).status,405);
+ }
+ assert.equal((await handleBlog(await request('app=azeemlab&resource=creators&id=7'), 'v1')).status,405);
+});

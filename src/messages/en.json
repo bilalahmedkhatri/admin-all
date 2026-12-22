@@ -40,7 +40,28 @@
     "postsError": "Posts could not be loaded.",
     "loadError": "Unable to load the blog workspace",
     "loadErrorHint": "The service may be unavailable or your account may not have access. Try loading this page again.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "authorProfile": {
+      "title": "Author profile",
+      "newTitle": "New creator profile",
+      "edit": "Edit profile",
+      "complete": "Complete profile",
+      "add": "New profile",
+      "loading": "Loading profile…",
+      "name": "Name",
+      "designation": "Designation",
+      "department": "Department (optional)",
+      "description": "Description",
+      "changeAvatar": "Change avatar",
+      "avatarPreview": "Avatar preview",
+      "save": "Save profile",
+      "saving": "Saving profile…",
+      "cancel": "Cancel",
+      "adminOnly": "Only admins can manage creator profiles.",
+      "loadError": "Creator profile could not be loaded.",
+      "saved": "Creator profile saved. Save the article to sync its author details.",
+      "auditUnavailable": "Profile saved. The activity log could not be recorded. Save the article to sync its author details."
+    }
   },
   "common": {
     "home": "Home",

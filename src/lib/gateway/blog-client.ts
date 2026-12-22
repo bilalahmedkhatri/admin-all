@@ -144,6 +144,14 @@ export const creatorSchema = z.object({
   avatar: z.string().nullable(),
 });
 export type Creator = z.infer<typeof creatorSchema>;
+export const creatorProfileSchema = creatorSchema.extend({
+  bio: z.string().nullable(),
+});
+export type CreatorProfile = z.infer<typeof creatorProfileSchema>;
+export const creatorEnvelopeSchema = z.object({
+  creator: creatorProfileSchema,
+  audit_recorded: z.boolean().nullable(),
+});
 
 export const creatorListSchema = z.object({
   creators: z.array(creatorSchema),

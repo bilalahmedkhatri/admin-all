@@ -47,5 +47,6 @@ next-env.d.ts
 /gateway-lint-results.json
 /runtime-audit.json
 /output
-tests/
+/tests/*
+!/tests/blog-creator-profile.test.cjs
 

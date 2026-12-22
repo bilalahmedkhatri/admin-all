@@ -973,13 +973,23 @@ export default function DatabaseBlogEditor({
             </fieldset>
           </CoverImageCard>
           <BlogAuthorCard
+            key={`${apiEndpoint}:${appKey}`}
             profile={profile}
             onChange={updateProfile}
             apiEndpoint={apiEndpoint}
             isAdmin={isAdmin}
+            appKey={appKey}
             creators={creators}
             creatorsLoading={creatorsLoading}
             selectedCreatorId={selectedCreatorId}
+            onCreatorSaved={(creator) => {
+              setCreators((current) =>
+                [...current.filter((item) => item.id !== creator.id), creator]
+                  .sort((a, b) => a.name.localeCompare(b.name)),
+              );
+              setSelectedCreatorId(creator.id);
+              markDirty();
+            }}
             onCreatorChange={(id) => {
               setSelectedCreatorId(id);
               markDirty();

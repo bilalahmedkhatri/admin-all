@@ -40,11 +40,19 @@ export async function handleBlog(
     if (
       !["GET", "POST", "PATCH"].includes(method) ||
       (method === "PATCH" &&
-        !(resource === "profile" || (resource === "posts" && id))) ||
+        !(
+          resource === "profile" ||
+          (["posts", "creators"].includes(resource) && id)
+        )) ||
       (method === "POST" &&
-        !["posts", "categories", "assets", "avatar"].includes(resource)) ||
+        !["posts", "categories", "assets", "avatar", "creators"].includes(
+          resource,
+        )) ||
       (resource === "avatar" && method !== "POST") ||
-      (id && resource !== "posts")
+      (id && !["posts", "creators"].includes(resource)) ||
+      (resource === "creators" &&
+        ((method === "POST" && id) ||
+          (apiVersion === "v1" && (method !== "GET" || id))))
     )
       throw new Response("Unsupported blog operation", { status: 405 });
     let path = ["profile", "apps", "avatar"].includes(resource)

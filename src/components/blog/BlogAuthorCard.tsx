@@ -220,6 +220,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { FaCamera, FaSpinner, FaUser } from "react-icons/fa";
 import Button from "@/components/ui/button/Button";
@@ -228,6 +229,7 @@ import { Loading } from "@/components/gateway/loading";
 import {
   authorProfileSchema,
   avatarUploadSchema,
+  creatorEnvelopeSchema,
   blogRequest,
   type AuthorProfile,
   type Creator,
@@ -246,6 +248,8 @@ export default function BlogAuthorCard({
   creatorsLoading = false,
   selectedCreatorId = null,
   onCreatorChange,
+  appKey = "",
+  onCreatorSaved,
 }: {
   profile: AuthorProfile;
   onChange: (profile: AuthorProfile) => void;
@@ -255,11 +259,17 @@ export default function BlogAuthorCard({
   creatorsLoading?: boolean;
   selectedCreatorId?: number | null;
   onCreatorChange?: (id: number | null) => void;
+  appKey?: string;
+  onCreatorSaved?: (creator: Creator) => void;
 }) {
+  const t = useTranslations("blog.authorProfile");
   const [open, setOpen] = useState(false);
+  const [target, setTarget] = useState<"self" | "new" | number>("self");
+  const [loadingProfile, setLoadingProfile] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [draft, setDraft] = useState({
@@ -268,6 +278,7 @@ export default function BlogAuthorCard({
     avatar_url: "",
     avatar_upload_token: "",
     description: "",
+    department: "",
   });
 
   const inputBase =
@@ -303,14 +314,21 @@ export default function BlogAuthorCard({
       }
       const endpoint =
         typeof apiEndpoint !== "undefined" ? apiEndpoint : "/blog-editor/api";
-      const data = await blogRequest("", "avatar", avatarUploadSchema, {
-        method: "POST",
-        headers: {
-          "Content-Type":
-            compressed.type === "image/jpg" ? "image/jpeg" : compressed.type,
+      const data = await blogRequest(
+        "",
+        "avatar",
+        avatarUploadSchema,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type":
+              compressed.type === "image/jpg" ? "image/jpeg" : compressed.type,
+          },
+          body: compressed,
         },
-        body: compressed,
-      }, {}, endpoint);
+        {},
+        endpoint,
+      );
       setDraft((prev) => ({
         ...prev,
         avatar_url: data.url,
@@ -329,7 +347,7 @@ export default function BlogAuthorCard({
     event.preventDefault();
     if (busy || uploading) return;
 
-    if (!draft.avatar_url.trim()) {
+    if (target === "self" && !draft.avatar_url.trim()) {
       setError("Pehle avatar upload karein.");
       return;
     }
@@ -338,24 +356,63 @@ export default function BlogAuthorCard({
     setError("");
 
     try {
+      if (target !== "self") {
+        if (!isAdmin || !appKey) throw new Error(t("adminOnly"));
+        const result = await blogRequest(
+          appKey,
+          "creators",
+          creatorEnvelopeSchema,
+          {
+            method: target === "new" ? "POST" : "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: draft.name,
+              role: draft.designation,
+              bio: draft.description || null,
+              department: draft.department || null,
+              ...(draft.avatar_upload_token
+                ? {
+                    avatar_url: draft.avatar_url,
+                    avatar_upload_token: draft.avatar_upload_token,
+                  }
+                : {}),
+            }),
+          },
+          target === "new" ? {} : { id: String(target) },
+          apiEndpoint,
+        );
+        onCreatorSaved?.(result.creator);
+        setNotice(
+          t(result.audit_recorded === false ? "auditUnavailable" : "saved"),
+        );
+        setOpen(false);
+        return;
+      }
       const profilePayload = {
         name: draft.name,
         designation: draft.designation,
         description: draft.description,
         ...(draft.avatar_upload_token
           ? {
-            avatar_url: draft.avatar_url,
-            avatar_upload_token: draft.avatar_upload_token,
-          }
+              avatar_url: draft.avatar_url,
+              avatar_upload_token: draft.avatar_upload_token,
+            }
           : {}),
       };
       const endpoint =
         typeof apiEndpoint !== "undefined" ? apiEndpoint : "/blog-editor/api";
-      const saved = await blogRequest("", "profile", authorProfileSchema, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(profilePayload),
-      }, {}, endpoint);
+      const saved = await blogRequest(
+        "",
+        "profile",
+        authorProfileSchema,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(profilePayload),
+        },
+        {},
+        endpoint,
+      );
       onChange(saved);
       setOpen(false);
     } catch (err) {
@@ -369,13 +426,60 @@ export default function BlogAuthorCard({
 
   const displayedCreator =
     isAdmin && selectedCreatorId != null
-      ? creators.find((c) => c.id === selectedCreatorId) ?? null
+      ? (creators.find((c) => c.id === selectedCreatorId) ?? null)
       : null;
 
   const displayName = displayedCreator?.name ?? profile.name;
   const displayRole = displayedCreator?.role ?? profile.designation;
-  const displayAvatar = displayedCreator?.avatar ?? profile.avatar_url;
+  const displayAvatar = displayedCreator
+    ? displayedCreator.avatar
+    : profile.avatar_url;
   const displayDepartment = displayedCreator?.department ?? null;
+  const canManageCreators =
+    isAdmin && Boolean(appKey) && apiEndpoint !== "/blog-editor/api";
+
+  async function editProfile() {
+    if (loadingProfile) return;
+    setError("");
+    if (isAdmin && selectedCreatorId !== null) {
+      setLoadingProfile(true);
+      try {
+        const result = await blogRequest(
+          appKey,
+          "creators",
+          creatorEnvelopeSchema,
+          undefined,
+          { id: String(selectedCreatorId) },
+          apiEndpoint,
+        );
+        setTarget(result.creator.id);
+        setDraft({
+          name: result.creator.name,
+          designation: result.creator.role,
+          description: result.creator.bio || "",
+          department: result.creator.department || "",
+          avatar_url: result.creator.avatar || "",
+          avatar_upload_token: "",
+        });
+        setOpen(true);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t("loadError"));
+      } finally {
+        setLoadingProfile(false);
+      }
+      return;
+    }
+    setTarget("self");
+    setDraft({
+      name: profile.name,
+      designation: profile.designation || "",
+      description: profile.description || "",
+      department: "",
+      avatar_url: profile.avatar_url || "",
+      avatar_upload_token: "",
+    });
+    setOpen(true);
+  }
 
   if (isAdmin && creatorsLoading) {
     return (
@@ -401,7 +505,7 @@ export default function BlogAuthorCard({
 
   return (
     <EditorPanel title="Author">
-      {isAdmin && creators.length > 0 && (
+      {isAdmin && appKey && (
         <div className="mb-3">
           <label
             htmlFor="blog-author-creator-select"
@@ -412,6 +516,7 @@ export default function BlogAuthorCard({
           <select
             id="blog-author-creator-select"
             value={selectedCreatorId ?? ""}
+            disabled={loadingProfile || open}
             onChange={(e) =>
               onCreatorChange?.(e.target.value ? Number(e.target.value) : null)
             }
@@ -459,11 +564,14 @@ export default function BlogAuthorCard({
 
       {displayedCreator ? (
         <p className="text-xs text-gray-500 dark:text-gray-400">
-          Author details will be synced from the selected creator profile on save.
+          Author details will be synced from the selected creator profile on
+          save.
         </p>
       ) : (
         <div>
-          <p className="text-xs text-gray-500 dark:text-gray-400">Description</p>
+          <p className="text-xs text-gray-500 dark:text-gray-400">
+            Description
+          </p>
           <p className="mt-1 text-sm whitespace-pre-line text-gray-700 dark:text-gray-300">
             {profile.description || "Add a short author description."}
           </p>
@@ -480,24 +588,60 @@ export default function BlogAuthorCard({
         </p>
       )}
 
-      <Button
-        size="sm"
-        variant="outline"
-        onClick={() => {
-          setDraft({
-            name: profile.name,
-            designation: profile.designation || "",
-            avatar_url: profile.avatar_url || "",
-            avatar_upload_token: "",
-            description: profile.description || "",
-          });
-          setError("");
-          setOpen(true);
-        }}
-        className="cursor-pointer"
-      >
-        {profile.complete ? "Edit profile" : "Complete profile"}
-      </Button>
+      {error && !open && (
+        <p role="alert" className="text-sm text-error-600 dark:text-error-400">
+          {error}
+        </p>
+      )}
+      {notice && !open && (
+        <p
+          role="status"
+          className="text-sm text-success-600 dark:text-success-400"
+        >
+          {notice}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={
+            loadingProfile ||
+            (selectedCreatorId !== null &&
+              (!displayedCreator || !canManageCreators))
+          }
+          onClick={editProfile}
+          className="cursor-pointer"
+        >
+          {loadingProfile
+            ? t("loading")
+            : displayedCreator || profile.complete
+              ? t("edit")
+              : t("complete")}
+        </Button>
+        {canManageCreators && (
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={loadingProfile}
+            onClick={() => {
+              setTarget("new");
+              setDraft({
+                name: "",
+                designation: "",
+                description: "",
+                department: "",
+                avatar_url: "",
+                avatar_upload_token: "",
+              });
+              setError("");
+              setOpen(true);
+            }}
+          >
+            {t("add")}
+          </Button>
+        )}
+      </div>
 
       {open && (
         <Modal
@@ -517,7 +661,7 @@ export default function BlogAuthorCard({
               id="blog-author-profile-title"
               className="mb-4 text-lg font-semibold text-gray-900 dark:text-white"
             >
-              Author profile
+              {target === "new" ? t("newTitle") : t("title")}
             </h2>
 
             <form onSubmit={save}>
@@ -532,14 +676,14 @@ export default function BlogAuthorCard({
                     type="button"
                     onClick={openFilePicker}
                     disabled={busy || uploading}
-                    title="Avatar change karne ke liye click karein"
+                    title={t("changeAvatar")}
                     className="group relative flex h-20 w-20 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full border border-gray-300 bg-gray-100 disabled:cursor-not-allowed dark:border-gray-700 dark:bg-gray-800"
                   >
                     {draft.avatar_url ? (
                       <Image
                         unoptimized
                         src={draft.avatar_url}
-                        alt="Avatar preview"
+                        alt={t("avatarPreview")}
                         width={80}
                         height={80}
                         className="absolute inset-0 h-full w-full object-cover"
@@ -581,9 +725,10 @@ export default function BlogAuthorCard({
 
                   {/* Name input (avatar ke barabar, center aligned) */}
                   <label className="block flex-1">
+                    <span className="sr-only">{t("name")}</span>
                     <input
                       required
-                      maxLength={80}
+                      maxLength={target === "self" ? 80 : 160}
                       value={draft.name}
                       onChange={(event) =>
                         setDraft({ ...draft, name: event.target.value })
@@ -594,7 +739,7 @@ export default function BlogAuthorCard({
                 </div>
 
                 <label className="block">
-                  Designation
+                  {t("designation")}
                   <input
                     required
                     maxLength={160}
@@ -606,10 +751,23 @@ export default function BlogAuthorCard({
                   />
                 </label>
 
+                {target !== "self" && (
+                  <label className="block">
+                    {t("department")}
+                    <input
+                      maxLength={160}
+                      value={draft.department}
+                      onChange={(event) =>
+                        setDraft({ ...draft, department: event.target.value })
+                      }
+                      className={inputClass}
+                    />
+                  </label>
+                )}
                 <label className="block">
-                  Description
+                  {t("description")}
                   <textarea
-                    required
+                    required={target === "self"}
                     maxLength={2000}
                     rows={4}
                     value={draft.description}
@@ -637,11 +795,7 @@ export default function BlogAuthorCard({
                   disabled={busy || uploading}
                   className="w-full cursor-pointer"
                 >
-                  {busy ? (
-                    <Loading label="Saving profile..." />
-                  ) : (
-                    "Save profile"
-                  )}
+                  {busy ? <Loading label={t("saving")} /> : t("save")}
                 </Button>
                 <Button
                   variant="outline"
@@ -649,7 +803,7 @@ export default function BlogAuthorCard({
                   onClick={() => setOpen(false)}
                   className="w-full cursor-pointer"
                 >
-                  Cancel
+                  {t("cancel")}
                 </Button>
               </div>
             </form>
