@@ -12,6 +12,12 @@ import Badge from "@/components/ui/badge/Badge";
 import { blogEditPath } from "@/lib/gateway/blog-navigation";
 import type { BlogPostGroup } from "./useBlogPosts";
 import BlogPostActions from "./BlogPostActions";
+import {
+  defaultBlogSort,
+  nextBlogSort,
+  type BlogPostSort,
+  type BlogSortField,
+} from "@/lib/gateway/blog-sort";
 
 export default function BlogPostsTable({
   groups,
@@ -19,12 +25,16 @@ export default function BlogPostsTable({
   canUpdate,
   onPageChange,
   basePath = "/blog-editor",
+  sort = defaultBlogSort,
+  onSortChange,
 }: {
   groups: BlogPostGroup[];
   isAdmin: boolean;
   canUpdate: boolean;
   onPageChange?: (app: string, page: number) => void;
   basePath?: string;
+  sort?: BlogPostSort;
+  onSortChange?: (field: BlogSortField) => void;
 }) {
   const t = useTranslations("blog");
   const locale = useLocale();
@@ -37,6 +47,11 @@ export default function BlogPostsTable({
     group.items.map((post) => ({ app: group.app, post })),
   );
   const cell = "px-5 py-4 text-start text-sm";
+  const dateColumns: Record<string, BlogSortField> = {
+    createdDate: "created_at",
+    updatedDate: "updated_at",
+    publishedDate: "published_at",
+  };
   return (
     <div className="min-w-0 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
       <p className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">
@@ -56,15 +71,54 @@ export default function BlogPostsTable({
                 "updatedDate",
                 "publishedDate",
                 "actions",
-              ].map((key) => (
-                <TableCell
-                  key={key}
-                  isHeader
-                  className={`${cell} font-medium whitespace-nowrap`}
-                >
-                  {t(key)}
-                </TableCell>
-              ))}
+              ].map((key) => {
+                const field = dateColumns[key];
+                const sortable = Boolean(field && onSortChange);
+                const active = sortable && sort.field === field;
+                return (
+                  <TableCell
+                    key={key}
+                    isHeader
+                    className={`${cell} font-medium whitespace-nowrap`}
+                    aria-sort={
+                      sortable
+                        ? active
+                          ? sort.direction === "desc"
+                            ? "descending"
+                            : "ascending"
+                          : "none"
+                        : undefined
+                    }
+                  >
+                    {sortable ? (
+                      <button
+                        type="button"
+                        onClick={() => onSortChange?.(field)}
+                        aria-label={t("sortDate", {
+                          column: t(key),
+                          direction: t(
+                            nextBlogSort(sort, field).direction === "desc"
+                              ? "newestFirst"
+                              : "oldestFirst",
+                          ),
+                        })}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded text-start hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:text-brand-400"
+                      >
+                        {t(key)}
+                        <span aria-hidden="true">
+                          {active
+                            ? sort.direction === "desc"
+                              ? "↓"
+                              : "↑"
+                            : "↕"}
+                        </span>
+                      </button>
+                    ) : (
+                      t(key)
+                    )}
+                  </TableCell>
+                );
+              })}
             </TableRow>
           </TableHeader>
           <TableBody className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -114,17 +168,26 @@ export default function BlogPostsTable({
                       {post.author_name || "—"}
                     </TableCell>
                   )}
-                  {(["created_at", "updated_at", "published_at"] as const).map((field) => {
-                    const value = post[field];
-                    const timestamp = value ? new Date(value) : null;
-                    return (
-                      <TableCell key={field} className={`${cell} whitespace-nowrap`}>
-                        {timestamp && !Number.isNaN(timestamp.getTime()) ? (
-                          <time dateTime={value ?? undefined}>{date.format(timestamp)}</time>
-                        ) : "—"}
-                      </TableCell>
-                    );
-                  })}
+                  {(["created_at", "updated_at", "published_at"] as const).map(
+                    (field) => {
+                      const value = post[field];
+                      const timestamp = value ? new Date(value) : null;
+                      return (
+                        <TableCell
+                          key={field}
+                          className={`${cell} whitespace-nowrap`}
+                        >
+                          {timestamp && !Number.isNaN(timestamp.getTime()) ? (
+                            <time dateTime={value ?? undefined}>
+                              {date.format(timestamp)}
+                            </time>
+                          ) : (
+                            "—"
+                          )}
+                        </TableCell>
+                      );
+                    },
+                  )}
                   <TableCell className={cell}>
                     <BlogPostActions
                       app={app.key}

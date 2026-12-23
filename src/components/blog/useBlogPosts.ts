@@ -3,6 +3,11 @@ import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { blogCatalogSchema, type BlogApp } from "@/lib/gateway/blog";
 import {
+  defaultBlogSort,
+  nextBlogSort,
+  type BlogSortField,
+} from "@/lib/gateway/blog-sort";
+import {
   blogRequest,
   postListSchema,
   BlogRequestError,
@@ -39,6 +44,7 @@ export default function useBlogPosts(
     search: "",
   });
   const [pages, setPages] = useState<Record<string, number>>({});
+  const [sort, setSort] = useState(defaultBlogSort);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -47,7 +53,12 @@ export default function useBlogPosts(
     async function load() {
       try {
         const catalog = await blogRequest(
-          "", "apps", blogCatalogSchema, undefined, {}, apiEndpoint,
+          "",
+          "apps",
+          blogCatalogSchema,
+          undefined,
+          {},
+          apiEndpoint,
         );
         if (!active) return;
         const available = catalog.apps.filter((app) => app.configured);
@@ -77,6 +88,9 @@ export default function useBlogPosts(
                   page_size: "20",
                   search: filters.search,
                   ...(filters.status ? { status: filters.status } : {}),
+                  ...(apiEndpoint !== "/blog-editor/api"
+                    ? { sort_by: sort.field, sort_order: sort.direction }
+                    : {}),
                 },
                 apiEndpoint,
               );
@@ -109,13 +123,20 @@ export default function useBlogPosts(
     return () => {
       active = false;
     };
-  }, [apiEndpoint, filters, pages, revision, singleWebsiteOnly, t]);
+  }, [apiEndpoint, filters, pages, revision, singleWebsiteOnly, sort, t]);
   return {
     apps,
     groups,
     filters,
     loading,
     error,
+    sort,
+    sortBy(field: BlogSortField) {
+      setLoading(true);
+      setError("");
+      setSort((current) => nextBlogSort(current, field));
+      setPages({});
+    },
     filter(next: BlogPostFilters) {
       setLoading(true);
       setError("");

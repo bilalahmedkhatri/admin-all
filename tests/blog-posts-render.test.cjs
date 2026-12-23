@@ -15,7 +15,9 @@ after(()=>{Module._load=nativeLoad;});
 const Table=require('../src/components/blog/BlogPostsTable.tsx').default;
 const Counts=require('../src/components/blog/BlogWebsiteCounts.tsx').default;
 const Header=require('../src/components/blog/BlogPageHeader.tsx').default;
+const CreatorLinks=require('../src/components/blog/CreatorProfileLinks.tsx').default;
 const {publishedBlogUrl}=require('../src/lib/gateway/blog-navigation.ts');
+const {nextBlogSort}=require('../src/lib/gateway/blog-sort.ts');
 const post={id:9,title:'Saved article',slug:'saved-article',excerpt:'Summary',locale:'en',version:1,status:'published',category_id:null,cover_asset_id:null,author_name:'Original writer',author_designation:null,metadata_json:{canonical_url:'https://example.test/blog/saved-article'},created_at:'2026-10-25T11:30:00Z',updated_at:'2026-10-27T16:45:00Z',published_at:'2026-10-26T00:00:00Z'};
 const groups=['azeemlab','ailettergen'].map(key=>({app:{key,label:key==='azeemlab'?'AzeemLab':'AILetterGen',configured:true},items:[post],total:1,page:1,page_size:20,error:''}));
 test('saved blogs table distinguishes website-scoped IDs and shows stored publication dates and creator for administrators',()=>{
@@ -56,6 +58,16 @@ test('missing or malformed dates stay empty and empty table spans match admin an
   assert.match(empty,new RegExp('colSpan="'+columns+'"','i'));
  }
 });
+
+test('date headers expose server sort selection and latest-first then oldest-first behavior',()=>{
+ const sort={field:'updated_at',direction:'desc'};
+ const html=renderToStaticMarkup(React.createElement(Table,{groups,isAdmin:true,canUpdate:true,sort,onSortChange(){}}));
+ assert.match(html,/aria-sort="descending"/);assert.match(html,/Sort by Updated date: oldest first/);
+ assert.match(html,/Sort by Created date: newest first/);assert.match(html,/Sort by Published date: newest first/);
+ assert.deepEqual(nextBlogSort(sort,'created_at'),{field:'created_at',direction:'desc'});
+ assert.deepEqual(nextBlogSort(sort,'updated_at'),{field:'updated_at',direction:'asc'});
+ assert.deepEqual(nextBlogSort({field:'created_at',direction:'asc'},'created_at'),{field:'created_at',direction:'desc'});
+});
 test('website summary displays own count in green and unfiltered website total independently of table pagination',()=>{
  const html=renderToStaticMarkup(React.createElement(Counts,{groups:[{...groups[0],total:1,counts:{mine:2,total:10}}]}));
  assert.match(html,/Your posts: 2; website total: 10/);
@@ -68,4 +80,12 @@ test('editor website badge links to its scoped blog list while plain contexts st
  assert.match(html,/<a href="\/blog-editor-v1\.1\/posts\?app=azeemlab"[^>]*>AzeemLab<\/a>/);
  const plain=renderToStaticMarkup(React.createElement(Header,{title:'Blogs',context:'All websites'}));
  assert.doesNotMatch(plain,/<a/);assert.match(plain,/All websites/);
+});
+
+test('creator optional fields render stored website, platform links and verification state',()=>{
+ const html=renderToStaticMarkup(React.createElement(CreatorLinks,{value:{website_url:'https://creator.test',socials:{linkedin:'https://linkedin.com/in/creator'},verified:true},onChange(){}}));
+ assert.match(html,/Website URL \(optional\)/);assert.match(html,/value="https:\/\/creator.test"/);
+ assert.match(html,/value="https:\/\/linkedin.com\/in\/creator"/);assert.match(html,/LinkedIn|Instagram|TikTok/);
+ assert.match(html,/type="checkbox"[^>]*checked=""/);assert.match(html,/Only administrators can change profile verification/);
+ assert.doesNotMatch(html,/required=""/);
 });

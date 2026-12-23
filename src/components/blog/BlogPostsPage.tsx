@@ -27,11 +27,21 @@ export default function BlogPostsPage({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const appParam = singleWebsiteOnly ? (searchParams.get("app") ?? "") : "";
-  const { apps, groups, filters, filter, loading, error, paginate, refresh } =
-    useBlogPosts(apiEndpoint, {
-      singleWebsiteOnly,
-      initialWebsite: appParam,
-    });
+  const {
+    apps,
+    groups,
+    filters,
+    filter,
+    loading,
+    error,
+    paginate,
+    refresh,
+    sort,
+    sortBy,
+  } = useBlogPosts(apiEndpoint, {
+    singleWebsiteOnly,
+    initialWebsite: appParam,
+  });
   const [search, setSearch] = useState("");
   const prevAppParamRef = useRef(appParam);
 
@@ -165,7 +175,10 @@ export default function BlogPostsPage({
                   </button>
                 </p>
               ))}
-            {singleWebsiteOnly && !filters.website && apps.length > 0 && !error ? (
+            {singleWebsiteOnly &&
+            !filters.website &&
+            apps.length > 0 &&
+            !error ? (
               <p className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-400">
                 {t("selectWebsitePrompt")}
               </p>
@@ -179,6 +192,10 @@ export default function BlogPostsPage({
                 canUpdate={canUpdate}
                 basePath={basePath}
                 onPageChange={paginate}
+                sort={sort}
+                onSortChange={
+                  apiEndpoint !== "/blog-editor/api" ? sortBy : undefined
+                }
               />
             )}
           </>

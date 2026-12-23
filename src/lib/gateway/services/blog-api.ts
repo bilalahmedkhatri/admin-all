@@ -67,6 +67,8 @@ export async function handleBlog(
       "search",
       "locale",
       "status",
+      "sort_by",
+      "sort_order",
       "filename",
       "media_type",
       "title",

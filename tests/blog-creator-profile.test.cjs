@@ -5,13 +5,16 @@ const source = ts.createSourceFile('BlogAuthorCard.tsx', fs.readFileSync(path.re
 const component = source.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === 'BlogAuthorCard');
 const functions = ['editProfile', 'save'].map(name => component.body.statements.find(n => ts.isFunctionDeclaration(n) && n.name?.text === name).getText(source)).join('\n');
 const code = ts.transpileModule(functions, { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+const { creatorExtraDraft, creatorOptionalPayload } = require('../src/components/blog/creatorProfileFields.ts');
 function setup(overrides = {}) {
   const state = { calls: [], opened: false, changed: [], creators: [], notices: [], errors: [] };
   const env = {
     loadingProfile: false, busy: false, uploading: false, isAdmin: true,
     appKey: 'azeemlab', apiEndpoint: '/blog-editor-v1.1/api', selectedCreatorId: 7, target: 7,
     profile: { name: 'Ashaaaz', designation: 'Advisor', description: 'Account biography', avatar_url: 'https://media.test/account.webp' },
-    draft: { name: 'William', designation: 'Founder', description: 'Creator biography', department: 'Editorial', avatar_url: '', avatar_upload_token: '' },
+    draft: { name: 'William', designation: 'Founder', description: 'Creator biography', department: 'Editorial', avatar_url: '', avatar_upload_token: '', ...creatorExtraDraft() },
+    creatorBeforeEdit: null, creatorExtraDraft, creatorOptionalPayload,
+    setCreatorBeforeEdit: value => { env.creatorBeforeEdit = value; },
     creatorEnvelopeSchema: {}, authorProfileSchema: {}, t: key => key,
     setTarget: value => { env.target = value; }, setDraft: value => { env.draft = value; },
     setOpen: value => { state.opened = value; }, setLoadingProfile() {}, setBusy() {},
@@ -74,8 +77,23 @@ test('default account edit and save still use only the account profile endpoint'
 });
 
 test('creator avatar updates include the verified upload receipt', async () => {
-  const { state, bind } = setup({ draft: { name: 'William', designation: 'Founder', description: '', department: '', avatar_url: 'https://media.test/new.webp', avatar_upload_token: 'receipt' } });
+  const { state, bind } = setup({ draft: { name: 'William', designation: 'Founder', description: '', department: '', avatar_url: 'https://media.test/new.webp', avatar_upload_token: 'receipt', ...creatorExtraDraft() } });
   await bind().save(event);
   const body = JSON.parse(state.calls[0][3].body);
   assert.equal(body.avatar_url, 'https://media.test/new.webp'); assert.equal(body.avatar_upload_token, 'receipt');
+});
+
+test('optional creator links and verification round-trip without resending untouched legacy links',()=>{
+ const original={id:7,website_url:'https://creator.test',verified:true,socials:{linkedin:'https://linkedin.com/in/author',emailDesk:'mailto:editor@example.test'}};
+ const draft=creatorExtraDraft(original);
+ assert.deepEqual(creatorOptionalPayload(draft,original),{});
+ draft.website_url='https://new.test';draft.socials.linkedin='';draft.socials.youtube='https://youtube.com/@creator';draft.verified=false;
+ assert.deepEqual(creatorOptionalPayload(draft,original),{website_url:'https://new.test',verified:false,socials:{linkedin:null,youtube:'https://youtube.com/@creator'}});
+ assert.equal(draft.socials.emailDesk,'mailto:editor@example.test');
+});
+
+test('new verified creator sends website and social fields to its own app endpoint',async()=>{
+ const {state,bind}=setup({target:'new',draft:{name:'Creator',designation:'Editor',description:'',department:'',avatar_url:'',avatar_upload_token:'',website_url:'https://creator.test',socials:{github:'https://github.com/creator'},verified:true}});
+ await bind().save(event);const body=JSON.parse(state.calls[0][3].body);
+ assert.equal(body.website_url,'https://creator.test');assert.equal(body.verified,true);assert.deepEqual(body.socials,{github:'https://github.com/creator'});
 });

@@ -136,6 +136,7 @@ export const assetListSchema = z.object({
 
 // --- Creator list (admin dropdown) ---
 export const creatorSchema = z.object({
+  verified: z.boolean().optional(),
   id: z.number().int().positive(),
   slug: z.string(),
   name: z.string(),
@@ -146,6 +147,8 @@ export const creatorSchema = z.object({
 export type Creator = z.infer<typeof creatorSchema>;
 export const creatorProfileSchema = creatorSchema.extend({
   bio: z.string().nullable(),
+  website_url: z.string().nullable().optional(),
+  socials: z.record(z.string()).optional(),
 });
 export type CreatorProfile = z.infer<typeof creatorProfileSchema>;
 export const creatorEnvelopeSchema = z.object({

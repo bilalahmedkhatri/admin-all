@@ -236,6 +236,13 @@ import {
 } from "@/lib/gateway/blog-client";
 import { EditorPanel } from "./BlogEditorPanels";
 import { compressImage } from "@/utils/compressImage";
+import Badge from "@/components/ui/badge/Badge";
+import CreatorProfileLinks from "./CreatorProfileLinks";
+import {
+  creatorExtraDraft,
+  creatorOptionalPayload,
+} from "./creatorProfileFields";
+import type { CreatorProfile } from "@/lib/gateway/blog-client";
 
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024; // 2MB
 
@@ -265,6 +272,8 @@ export default function BlogAuthorCard({
   const t = useTranslations("blog.authorProfile");
   const [open, setOpen] = useState(false);
   const [target, setTarget] = useState<"self" | "new" | number>("self");
+  const [creatorBeforeEdit, setCreatorBeforeEdit] =
+    useState<CreatorProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -279,6 +288,7 @@ export default function BlogAuthorCard({
     avatar_upload_token: "",
     description: "",
     department: "",
+    ...creatorExtraDraft(),
   });
 
   const inputBase =
@@ -370,6 +380,7 @@ export default function BlogAuthorCard({
               role: draft.designation,
               bio: draft.description || null,
               department: draft.department || null,
+              ...creatorOptionalPayload(draft, creatorBeforeEdit),
               ...(draft.avatar_upload_token
                 ? {
                     avatar_url: draft.avatar_url,
@@ -453,6 +464,7 @@ export default function BlogAuthorCard({
           apiEndpoint,
         );
         setTarget(result.creator.id);
+        setCreatorBeforeEdit(result.creator);
         setDraft({
           name: result.creator.name,
           designation: result.creator.role,
@@ -460,6 +472,7 @@ export default function BlogAuthorCard({
           department: result.creator.department || "",
           avatar_url: result.creator.avatar || "",
           avatar_upload_token: "",
+          ...creatorExtraDraft(result.creator),
         });
         setOpen(true);
       } catch (error) {
@@ -470,6 +483,7 @@ export default function BlogAuthorCard({
       return;
     }
     setTarget("self");
+    setCreatorBeforeEdit(null);
     setDraft({
       name: profile.name,
       designation: profile.designation || "",
@@ -477,6 +491,7 @@ export default function BlogAuthorCard({
       department: "",
       avatar_url: profile.avatar_url || "",
       avatar_upload_token: "",
+      ...creatorExtraDraft(),
     });
     setOpen(true);
   }
@@ -550,6 +565,13 @@ export default function BlogAuthorCard({
         <div className="min-w-0">
           <p className="truncate font-medium text-gray-800 dark:text-white">
             {displayName || "Your name"}
+            {displayedCreator?.verified && (
+              <span className="ms-2">
+                <Badge size="sm" color="success">
+                  {t("verified")}
+                </Badge>
+              </span>
+            )}
           </p>
           <p className="truncate text-sm text-gray-500 dark:text-gray-400">
             {displayRole || "Designation missing"}
@@ -626,6 +648,7 @@ export default function BlogAuthorCard({
             disabled={loadingProfile}
             onClick={() => {
               setTarget("new");
+              setCreatorBeforeEdit(null);
               setDraft({
                 name: "",
                 designation: "",
@@ -633,6 +656,7 @@ export default function BlogAuthorCard({
                 department: "",
                 avatar_url: "",
                 avatar_upload_token: "",
+                ...creatorExtraDraft(),
               });
               setError("");
               setOpen(true);
@@ -777,6 +801,14 @@ export default function BlogAuthorCard({
                     className={inputClass}
                   />
                 </label>
+                {target !== "self" && isAdmin && (
+                  <CreatorProfileLinks
+                    value={draft}
+                    onChange={(fields) =>
+                      setDraft((current) => ({ ...current, ...fields }))
+                    }
+                  />
+                )}
               </fieldset>
 
               {error && (

@@ -68,6 +68,12 @@ test('image gallery proxy forwards image filtering and pagination but not caller
  assert.equal(reads.at(-1),'/api/v1.1/dashboard/blog/apps/azeemlab/assets?page=2&page_size=12&media_type=image');
 });
 
+test('date sorting is forwarded to the backend before pagination',async()=>{
+ const response=await handleBlog(await request('app=azeemlab&resource=posts&page=2&sort_by=created_at&sort_order=asc&order_sql=DROP'));
+ assert.equal(response.status,200);
+ assert.equal(reads.at(-1),'/api/v1.1/dashboard/blog/apps/azeemlab/posts?page=2&sort_by=created_at&sort_order=asc');
+});
+
 
 test('on-demand catalog validates safe fields, session and read-only routing',async()=>{
  const response=await handleBlog(await request('resource=apps'));
