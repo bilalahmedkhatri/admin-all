@@ -46,6 +46,7 @@ test('creation, latest update and first publication are separate UTC timestamps,
  for(const field of ['created_at','updated_at','published_at'])assert.ok(html.includes('dateTime="'+post[field]+'"'));
  const formatter=new Intl.DateTimeFormat('en',{dateStyle:'medium',timeStyle:'short',timeZone:'UTC'});
  assert.ok(html.includes(formatter.format(new Date(post.updated_at))));
+ assert.match(html,/<time [^>]*><span[^>]*>[^<]+<\/span><span[^>]*>[^<]+<\/span><\/time>/);
  assert.match(html,/All dates are in UTC/);assert.equal((html.match(/<time /g)||[]).length,3);
  assert.doesNotMatch(html,/View published post/);
 });

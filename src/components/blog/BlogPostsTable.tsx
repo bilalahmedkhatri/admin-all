@@ -43,10 +43,12 @@ export default function BlogPostsTable({
     timeStyle: "short",
     timeZone: "UTC",
   });
+  const calendarDate = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" });
+  const clockTime = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: "UTC" });
   const rows = groups.flatMap((group) =>
     group.items.map((post) => ({ app: group.app, post })),
   );
-  const cell = "px-5 py-4 text-start text-sm";
+  const cell = "px-3 py-3 text-start text-sm";
   const dateColumns: Record<string, BlogSortField> = {
     createdDate: "created_at",
     updatedDate: "updated_at",
@@ -59,8 +61,19 @@ export default function BlogPostsTable({
       </p>
       <div role="region" aria-label={t("blogs")} tabIndex={0}
         className="custom-scrollbar min-h-0 min-w-0 max-h-[60dvh] flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-brand-500 lg:max-h-none">
-        <Table>
+        <div className="min-w-5xl">
+        <Table className="w-full table-fixed">
           <caption className="sr-only">{t("blogs")}</caption>
+          <colgroup>
+            <col />
+            <col className="w-28" />
+            <col className="w-24" />
+            {isAdmin && <col className="w-36" />}
+            <col className="w-32" />
+            <col className="w-32" />
+            <col className="w-32" />
+            <col className="w-24" />
+          </colgroup>
           <TableHeader className="sticky top-0 z-10 border-b border-gray-200 bg-gray-50 text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
             <TableRow>
               {[
@@ -80,7 +93,7 @@ export default function BlogPostsTable({
                   <TableCell
                     key={key}
                     isHeader
-                    className={`${cell} font-medium whitespace-nowrap`}
+                    className={`${cell} font-medium ${field ? "whitespace-normal" : "whitespace-nowrap"}`}
                     aria-sort={
                       sortable
                         ? active
@@ -103,10 +116,10 @@ export default function BlogPostsTable({
                               : "oldestFirst",
                           ),
                         })}
-                        className="inline-flex cursor-pointer items-center gap-2 rounded text-start hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:text-brand-400"
+                        className="inline-flex cursor-pointer items-center gap-1 rounded text-start hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 dark:hover:text-brand-400"
                       >
                         {t(key)}
-                        <span aria-hidden="true">
+                        <span aria-hidden="true" className="shrink-0">
                           {active
                             ? sort.direction === "desc"
                               ? "↓"
@@ -136,7 +149,7 @@ export default function BlogPostsTable({
             {rows.map(({ app, post }) => {
               return (
                 <TableRow key={`${app.key}:${post.id}`} className="align-top">
-                  <TableCell className={`${cell} max-w-sm min-w-52`}>
+                  <TableCell className={cell}>
                     <Link
                       href={blogEditPath(app.key, post.id, basePath)}
                       className="font-medium break-words text-gray-900 hover:text-brand-500 dark:text-white dark:hover:text-brand-400"
@@ -147,7 +160,7 @@ export default function BlogPostsTable({
                       {post.locale}
                     </p>
                   </TableCell>
-                  <TableCell className={`${cell} whitespace-nowrap`}>
+                  <TableCell className={`${cell} break-words`}>
                     {app.label}
                   </TableCell>
                   <TableCell className={cell}>
@@ -165,7 +178,7 @@ export default function BlogPostsTable({
                     </Badge>
                   </TableCell>
                   {isAdmin && (
-                    <TableCell className={`${cell} min-w-36`}>
+                    <TableCell className={`${cell} break-words`}>
                       {post.author_name || "—"}
                     </TableCell>
                   )}
@@ -176,11 +189,12 @@ export default function BlogPostsTable({
                       return (
                         <TableCell
                           key={field}
-                          className={`${cell} whitespace-nowrap`}
+                          className={cell}
                         >
                           {timestamp && !Number.isNaN(timestamp.getTime()) ? (
-                            <time dateTime={value ?? undefined}>
-                              {date.format(timestamp)}
+                            <time dateTime={value ?? undefined} aria-label={date.format(timestamp)} className="block whitespace-normal">
+                              <span className="block">{calendarDate.format(timestamp)}</span>
+                              <span className="block text-xs text-gray-500 dark:text-gray-400">{clockTime.format(timestamp)}</span>
                             </time>
                           ) : (
                             "—"
@@ -202,12 +216,13 @@ export default function BlogPostsTable({
             })}
           </TableBody>
         </Table>
+        </div>
       </div>
       {onPageChange &&
         groups.some(
           (group) => !group.error && group.total > group.page_size,
         ) && (
-          <div className="flex shrink-0 flex-wrap gap-4 border-t border-gray-200 p-4 dark:border-gray-800">
+          <div className="flex shrink-0 flex-wrap gap-3 border-t border-gray-200 px-3 py-1.5 dark:border-gray-800">
             {groups
               .filter((group) => !group.error && group.total > group.page_size)
               .map((group) => {
@@ -215,7 +230,7 @@ export default function BlogPostsTable({
                 return (
                   <label
                     key={group.app.key}
-                    className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400"
+                    className="flex items-center gap-2 text-xs text-gray-500 dark:text-gray-400"
                   >
                     <span>{group.app.label}</span>
                     <select
@@ -226,7 +241,7 @@ export default function BlogPostsTable({
                       onChange={(event) =>
                         onPageChange(group.app.key, Number(event.target.value))
                       }
-                      className="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
+                      className="h-8 rounded-lg border border-gray-300 bg-white px-2 py-1 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100"
                     >
                       {Array.from({ length: total }, (_, index) => (
                         <option key={index + 1} value={index + 1}>
