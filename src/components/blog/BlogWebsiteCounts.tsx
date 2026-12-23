@@ -12,11 +12,11 @@ export default function BlogWebsiteCounts({
   return (
     <section
       aria-label={t("websiteCounts")}
-      className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900"
+      className="rounded-xl border border-gray-200 bg-white px-4 py-2 dark:border-gray-800 dark:bg-gray-900"
     >
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 xl:grid-cols-6">
         {groups.map((group) => (
-          <div key={group.app.key} className="min-w-0">
+          <div key={group.app.key} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <dt className="text-sm text-gray-500 dark:text-gray-400">
               {group.app.label}
             </dt>
@@ -29,7 +29,7 @@ export default function BlogWebsiteCounts({
                     })
                   : t("postsError")
               }
-              className="mt-1 flex items-center gap-2 text-2xl font-semibold"
+              className="flex items-center gap-1.5 text-lg font-semibold whitespace-nowrap"
             >
               <span className="text-success-600 dark:text-success-400">
                 {group.error ? "—" : (group.counts?.mine ?? "—")}

@@ -69,21 +69,21 @@ export default function BlogPostsPage({
     filter({ ...filters, website });
   }
   const control =
-    "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
+    "h-9 min-w-0 w-full rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
   return (
-    <div data-blog-posts-page className="flex min-h-0 min-w-0 flex-col gap-6 lg:h-full">
+    <div data-blog-posts-page className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
       <h1 className="sr-only">{t("blogs")}</h1>
       <div className="shrink-0">
-        {loading ? <BlogCountsSkeleton /> : <BlogWebsiteCounts groups={groups} />}
+        {loading ? <BlogCountsSkeleton count={singleWebsiteOnly ? 1 : 6} /> : <BlogWebsiteCounts groups={groups} />}
       </div>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           filter({ ...filters, search: search.trim() });
         }}
-        className="grid min-w-0 shrink-0 gap-4 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800 dark:bg-gray-900"
+        className="grid min-w-0 shrink-0 gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800 dark:bg-gray-900"
       >
-        <label className="space-y-2 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
           <span>{t("website")}</span>
           <select
             className={control}
@@ -100,7 +100,7 @@ export default function BlogPostsPage({
             ))}
           </select>
         </label>
-        <label className="space-y-2 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
           <span>{t("status")}</span>
           <select
             className={control}
@@ -117,7 +117,7 @@ export default function BlogPostsPage({
             ))}
           </select>
         </label>
-        <label className="space-y-2 text-sm">
+        <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
           <span>{t("searchTitle")}</span>
           <input
             type="search"
@@ -128,7 +128,7 @@ export default function BlogPostsPage({
           />
         </label>
         <div className="flex items-end">
-          <Button className="w-full" type="submit" disabled={loading}>
+          <Button size="sm" className="h-9 w-full py-1.5" type="submit" disabled={loading}>
             {t("search")}
           </Button>
         </div>

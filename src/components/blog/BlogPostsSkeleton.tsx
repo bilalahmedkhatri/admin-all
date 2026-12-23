@@ -2,20 +2,16 @@
 import { useTranslations } from "next-intl";
 
 const pulse = "animate-pulse rounded bg-gray-200 dark:bg-gray-800";
-export function BlogCountsSkeleton() {
+export function BlogCountsSkeleton({ count = 6 }: { count?: number }) {
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl border border-gray-200 bg-white p-5 sm:grid-cols-3 xl:grid-cols-6 dark:border-gray-800 dark:bg-gray-900"
+      className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-2 sm:grid-cols-3 xl:grid-cols-6 dark:border-gray-800 dark:bg-gray-900"
     >
-      {Array.from({ length: 6 }, (_, index) => (
-        <div key={index} className="space-y-3">
-          <div className={`${pulse} h-4 w-20 max-w-full`} />
-          <div className="flex items-center gap-2">
-            <div className={`${pulse} h-8 w-8`} />
-            <div className={`${pulse} h-1 w-2`} />
-            <div className={`${pulse} h-8 w-8`} />
-          </div>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="flex min-w-0 items-center gap-3 py-0.5">
+          <div className={`${pulse} h-3 w-16 max-w-full`} />
+          <div className={`${pulse} h-6 w-12`} />
         </div>
       ))}
     </div>
@@ -63,19 +59,19 @@ export function BlogTableSkeleton({ isAdmin = true }: { isAdmin?: boolean }) {
 export default function BlogPostsSkeleton() {
   const t = useTranslations("blog");
   return (
-    <div aria-busy="true" className="min-w-0 space-y-6">
+    <div aria-busy="true" className="min-w-0 space-y-3">
       <p className="sr-only" role="status">
         {t("loadingPosts")}
       </p>
       <BlogCountsSkeleton />
       <div
         aria-hidden="true"
-        className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800 dark:bg-gray-900"
+        className="grid gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800 dark:bg-gray-900"
       >
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="space-y-2">
-            <div className={`${pulse} h-4 w-20`} />
-            <div className={`${pulse} h-11 w-full`} />
+          <div key={index} className="space-y-1">
+            <div className={`${pulse} h-3 w-20`} />
+            <div className={`${pulse} h-9 w-full`} />
           </div>
         ))}
       </div>
