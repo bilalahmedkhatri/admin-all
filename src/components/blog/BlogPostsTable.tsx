@@ -48,7 +48,7 @@ export default function BlogPostsTable({
   const rows = groups.flatMap((group) =>
     group.items.map((post) => ({ app: group.app, post })),
   );
-  const cell = "px-3 py-3 text-start text-sm";
+  const cell = "px-3 py-2 text-start text-sm";
   const dateColumns: Record<string, BlogSortField> = {
     createdDate: "created_at",
     updatedDate: "updated_at",
@@ -150,15 +150,17 @@ export default function BlogPostsTable({
               return (
                 <TableRow key={`${app.key}:${post.id}`} className="align-top">
                   <TableCell className={cell}>
+                    <div className="flex items-start gap-2 leading-5">
                     <Link
                       href={blogEditPath(app.key, post.id, basePath)}
-                      className="font-medium break-words text-gray-900 hover:text-brand-500 dark:text-white dark:hover:text-brand-400"
+                      className="min-w-0 font-medium break-words text-gray-900 hover:text-brand-500 dark:text-white dark:hover:text-brand-400"
                     >
                       {post.title}
                     </Link>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                    <span className="shrink-0 rounded bg-gray-100 px-1 text-xs text-gray-500 dark:bg-gray-800 dark:text-gray-400">
                       {post.locale}
-                    </p>
+                    </span>
+                    </div>
                   </TableCell>
                   <TableCell className={`${cell} break-words`}>
                     {app.label}

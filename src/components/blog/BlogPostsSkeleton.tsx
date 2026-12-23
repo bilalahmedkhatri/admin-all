@@ -2,11 +2,11 @@
 import { useTranslations } from "next-intl";
 
 const pulse = "animate-pulse rounded bg-gray-200 dark:bg-gray-800";
-export function BlogCountsSkeleton({ count = 6 }: { count?: number }) {
+export function BlogCountsSkeleton({ count = 6, inline = false }: { count?: number; inline?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-2 sm:grid-cols-3 xl:grid-cols-6 dark:border-gray-800 dark:bg-gray-900"
+      className={inline ? "flex flex-wrap gap-3" : "grid grid-cols-2 gap-x-6 gap-y-2 rounded-xl border border-gray-200 bg-white px-4 py-2 sm:grid-cols-3 xl:grid-cols-6 dark:border-gray-800 dark:bg-gray-900"}
     >
       {Array.from({ length: count }, (_, index) => (
         <div key={index} className="flex min-w-0 items-center gap-3 py-0.5">
@@ -29,7 +29,7 @@ export function BlogTableSkeleton({ isAdmin = true }: { isAdmin?: boolean }) {
         <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">
           <tr>
             {Array.from({ length: columns }, (_, index) => (
-              <th key={index} className="px-5 py-4">
+              <th key={index} className="px-3 py-2">
                 <div
                   className={`${pulse} h-4 ${index === 0 ? "w-44" : "w-20"}`}
                 />
@@ -41,11 +41,10 @@ export function BlogTableSkeleton({ isAdmin = true }: { isAdmin?: boolean }) {
           {Array.from({ length: 5 }, (_, row) => (
             <tr key={row}>
               {Array.from({ length: columns }, (_, column) => (
-                <td key={column} className="px-5 py-5">
+                <td key={column} className="px-3 py-2">
                   <div
                     className={`${pulse} ${column === 0 ? "h-5 w-48" : column === columns - 1 ? "size-8" : "h-5 w-24"}`}
                   />
-                  {column === 0 && <div className={`${pulse} mt-2 h-3 w-8`} />}
                 </td>
               ))}
             </tr>

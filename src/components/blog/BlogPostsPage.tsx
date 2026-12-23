@@ -73,20 +73,22 @@ export default function BlogPostsPage({
   return (
     <div data-blog-posts-page className="flex min-h-0 min-w-0 flex-col gap-3 lg:h-full">
       <h1 className="sr-only">{t("blogs")}</h1>
-      <div className="shrink-0">
-        {loading ? <BlogCountsSkeleton count={singleWebsiteOnly ? 1 : 6} /> : <BlogWebsiteCounts groups={groups} />}
-      </div>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           filter({ ...filters, search: search.trim() });
         }}
-        className="grid min-w-0 shrink-0 gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800 dark:bg-gray-900"
+        className="flex min-w-0 shrink-0 flex-col gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2 xl:flex-row xl:items-center dark:border-gray-800 dark:bg-gray-900"
       >
+        <div className="max-w-full shrink-0 xl:max-w-xs">
+          {loading ? <BlogCountsSkeleton inline count={singleWebsiteOnly ? 1 : 6} /> : <BlogWebsiteCounts inline groups={groups} />}
+        </div>
+        <div className="grid min-w-0 flex-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
           <span>{t("website")}</span>
           <select
             className={control}
+            aria-label={t("website")}
             value={filters.website}
             onChange={(event) => handleWebsiteChange(event.target.value)}
           >
@@ -104,6 +106,7 @@ export default function BlogPostsPage({
           <span>{t("status")}</span>
           <select
             className={control}
+            aria-label={t("status")}
             value={filters.status}
             onChange={(event) =>
               filter({ ...filters, status: event.target.value })
@@ -120,6 +123,7 @@ export default function BlogPostsPage({
         <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
           <span>{t("searchTitle")}</span>
           <input
+            aria-label={t("searchTitle")}
             type="search"
             maxLength={200}
             className={control}
@@ -131,6 +135,7 @@ export default function BlogPostsPage({
           <Button size="sm" className="h-9 w-full py-1.5" type="submit" disabled={loading}>
             {t("search")}
           </Button>
+        </div>
         </div>
       </form>
       {error && (
