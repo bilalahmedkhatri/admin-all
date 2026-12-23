@@ -27,7 +27,7 @@ export function BlogTableSkeleton({ isAdmin = true }: { isAdmin?: boolean }) {
   return (
     <div
       aria-hidden="true"
-      className="min-w-0 overflow-x-auto rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900"
+      className="min-h-0 min-w-0 max-h-[60dvh] flex-1 overflow-auto rounded-2xl border border-gray-200 bg-white lg:max-h-none dark:border-gray-800 dark:bg-gray-900"
     >
       <table className="w-full">
         <thead className="border-b border-gray-200 bg-gray-50 dark:border-gray-800 dark:bg-gray-950">

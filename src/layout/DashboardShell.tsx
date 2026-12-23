@@ -29,12 +29,12 @@ export default function DashboardShell({
       <Backdrop />
       {/* Main Content Area */}
       <div
-        className={`grid min-h-dvh min-w-0 flex-1 grid-rows-[auto_1fr] transition-all duration-300 ease-in-out ${mainContentMargin}`}
+        className={`grid min-h-dvh min-w-0 flex-1 grid-cols-1 grid-rows-[auto_1fr] transition-all duration-300 ease-in-out lg:has-[[data-blog-posts-page]]:h-dvh lg:has-[[data-blog-posts-page]]:grid-rows-[auto_minmax(0,1fr)] ${mainContentMargin}`}
       >
         {/* Header */}
         <AppHeader user={user} />
         {/* Page Content */}
-        <div className="relative mx-auto w-full max-w-(--breakpoint-2xl) p-4 md:p-6">
+        <div className="relative mx-auto min-h-0 min-w-0 w-full max-w-(--breakpoint-2xl) p-4 md:p-6">
           {children}
         </div>
       </div>

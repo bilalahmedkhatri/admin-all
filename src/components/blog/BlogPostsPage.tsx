@@ -71,15 +71,17 @@ export default function BlogPostsPage({
   const control =
     "w-full rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100";
   return (
-    <>
+    <div data-blog-posts-page className="flex min-h-0 min-w-0 flex-col gap-6 lg:h-full">
       <h1 className="sr-only">{t("blogs")}</h1>
-      {loading ? <BlogCountsSkeleton /> : <BlogWebsiteCounts groups={groups} />}
+      <div className="shrink-0">
+        {loading ? <BlogCountsSkeleton /> : <BlogWebsiteCounts groups={groups} />}
+      </div>
       <form
         onSubmit={(event) => {
           event.preventDefault();
           filter({ ...filters, search: search.trim() });
         }}
-        className="grid gap-4 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800 dark:bg-gray-900"
+        className="grid min-w-0 shrink-0 gap-4 rounded-2xl border border-gray-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4 dark:border-gray-800 dark:bg-gray-900"
       >
         <label className="space-y-2 text-sm">
           <span>{t("website")}</span>
@@ -142,7 +144,7 @@ export default function BlogPostsPage({
           </button>
         </div>
       )}
-      <div aria-busy={loading} className="min-w-0 space-y-4">
+      <div aria-busy={loading} className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
         {loading ? (
           <>
             <p role="status" className="sr-only">
@@ -201,6 +203,6 @@ export default function BlogPostsPage({
           </>
         )}
       </div>
-    </>
+    </div>
   );
 }

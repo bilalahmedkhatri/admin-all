@@ -53,14 +53,15 @@ export default function BlogPostsTable({
     publishedDate: "published_at",
   };
   return (
-    <div className="min-w-0 rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
-      <p className="px-5 py-3 text-xs text-gray-500 dark:text-gray-400">
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
+      <p className="shrink-0 px-5 py-3 text-xs text-gray-500 dark:text-gray-400">
         {t("dateHelp")}
       </p>
-      <div className="overflow-x-auto">
+      <div role="region" aria-label={t("blogs")} tabIndex={0}
+        className="custom-scrollbar min-h-0 min-w-0 max-h-[60dvh] flex-1 overflow-auto overscroll-contain focus-visible:outline-2 focus-visible:outline-brand-500 lg:max-h-none">
         <Table>
           <caption className="sr-only">{t("blogs")}</caption>
-          <TableHeader className="border-b border-gray-200 bg-gray-50 text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
+          <TableHeader className="sticky top-0 z-10 border-b border-gray-200 bg-gray-50 text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
             <TableRow>
               {[
                 "title",
@@ -206,7 +207,7 @@ export default function BlogPostsTable({
         groups.some(
           (group) => !group.error && group.total > group.page_size,
         ) && (
-          <div className="flex flex-wrap gap-4 border-t border-gray-200 p-4 dark:border-gray-800">
+          <div className="flex shrink-0 flex-wrap gap-4 border-t border-gray-200 p-4 dark:border-gray-800">
             {groups
               .filter((group) => !group.error && group.total > group.page_size)
               .map((group) => {
